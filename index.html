@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Peta Prospek 3PI · Mapping Cabang &amp; Radius</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="side">
+    <div class="hd">
+      <div class="hd-top">
+        <div class="hd-text">
+          <h1 id="app-title">Peta Prospek 3PI</h1>
+          <div class="sub" id="app-sub">
+            MAPAN 01 Map &amp; 02 Score · Pemetaan Prospek &amp; Validasi Lapangan
+          </div>
+        </div>
+        <button class="hd-help" id="help-btn" type="button" title="Panduan Penggunaan">?</button>
+      </div>
+    </div>
+
+    <!-- Compact Sticky KPI Strip -->
+    <div class="kpi-strip">
+      <div class="kpis">
+        <div class="kpi"><b id="k-tot">0</b><span>titik potensi</span></div>
+        <div class="kpi g"><b id="k-top">0</b><span>skor ≥7 · minggu ini</span></div>
+        <div class="kpi r"><b id="k-bank">0</b><span id="k-bank-lbl">bank lain ≤1 km</span></div>
+        <div class="kpi"><b id="k-cek">0</b><span>sudah dicek</span></div>
+      </div>
+    </div>
+
+    <!-- 3 Main Navigation Tabs -->
+    <div class="tabs-nav" role="tablist">
+      <button class="tab-btn active" type="button" data-tab="setup" role="tab" aria-selected="true">Setup &amp; Scan</button>
+      <button class="tab-btn" type="button" data-tab="prospek" role="tab" aria-selected="false">Daftar Prospek</button>
+      <button class="tab-btn" type="button" data-tab="validasi" role="tab" aria-selected="false">Data &amp; Validasi</button>
+    </div>
+
+    <div class="tab-panels">
+      <!-- TAB 1: SETUP & SCAN -->
+      <div class="tab-panel active" id="tab-setup" role="tabpanel">
+        <div class="card">
+          <h2>Cabang &amp; Titik Radius</h2>
+          <div class="row">
+            <label for="center">Pusat radius</label>
+            <select id="center"></select>
+          </div>
+          <div class="btns">
+            <button class="btn sm" id="add-branch-btn" type="button">+ Tambah cabang manual</button>
+            <button class="btn o sm" id="pick-radius-btn" type="button">📍 Set titik radius di peta</button>
+          </div>
+
+          <div id="custom-radius-info" class="custom-info hidden"></div>
+
+          <div class="branch-list" id="branch-list"></div>
+
+          <div class="radius-box">
+            <div class="field-lbl">Jarak Radius</div>
+            <div class="seg-ctrl" id="rad-seg">
+              <button type="button" class="seg-btn" data-r="1000">≤1 km</button>
+              <button type="button" class="seg-btn" data-r="2000">≤2 km</button>
+              <button type="button" class="seg-btn active" data-r="3000">≤3 km</button>
+              <button type="button" class="seg-btn" data-r="custom">Custom</button>
+            </div>
+
+            <div id="rad-custom-panel" class="rad-custom hidden">
+              <div class="row" style="margin-bottom:4px">
+                <input id="radslider" type="range" min="100" max="25000" step="50" value="3000">
+                <input id="radinput" class="num-inline" type="number" min="0.05" step="any" value="3">
+                <select id="rad-unit" class="unit-select" title="Satuan radius filter">
+                  <option value="km">km</option>
+                  <option value="m">m</option>
+                </select>
+              </div>
+              <div class="btns">
+                <button type="button" class="btn o sm" id="rad-all-btn">Semua (Tanpa Batas)</button>
+              </div>
+            </div>
+
+            <details class="adv-details" id="adv-radius-details">
+              <summary>Pengaturan Lanjutan</summary>
+              <div class="adv-body">
+                <div class="row">
+                  <label for="rings-input">Zona ring</label>
+                  <input id="rings-input" type="text" value="1, 2, 3" placeholder="mis. 0.5, 2, 5 atau kosong">
+                  <select id="ring-unit" class="unit-select" title="Satuan zona ring">
+                    <option value="km">km</option>
+                    <option value="m">m</option>
+                  </select>
+                  <button class="btn sm" id="apply-rings-btn" type="button">Atur</button>
+                  <button class="btn o sm" id="auto-rings-btn" type="button" title="Bagi 3 zona otomatis dari radius aktif">÷3</button>
+                </div>
+                <div class="chk-between">
+                  <label class="chk-row" style="margin-top:0">
+                    <input type="checkbox" id="show-rings" checked>
+                    <span>Tampilkan lingkaran radius</span>
+                  </label>
+                  <button class="btn o sm" id="fit-radius-btn" type="button" title="Sesuaikan zoom peta ke radius aktif">🔍 Zoom ke radius</button>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Scanning Potensi Mandiri Cuan</h2>
+          <div class="note" id="scan-target-info">Pusat: Tengah peta · Radius: 3 km</div>
+          <div class="row" style="margin-top:8px">
+            <label for="scan-focus">Fokus scan</label>
+            <select id="scan-focus">
+              <option value="all">Semua potensi cuan (Toko, UMKM, Payroll, Hunian)</option>
+              <option value="pebisnis">Toko, UMKM &amp; F&amp;B (QRIS / EDC / KUR)</option>
+              <option value="payroll">Payroll (Kantor, Pabrik, RS, Sekolah, Hotel)</option>
+              <option value="individu">Hunian &amp; Komunitas (Livin' / KPR / QRIS)</option>
+              <option value="bank">Kantor Bank (Kompetitor &amp; Mandiri)</option>
+            </select>
+          </div>
+          <div class="btns" style="margin-top:8px">
+            <button class="btn" id="scan-btn" type="button">🔍 Scan Potensi Cuan</button>
+            <span class="note" id="scan-status" style="align-self:center"></span>
+          </div>
+          <div id="scan-shortcut" class="hidden" style="margin-top:8px">
+            <button class="btn o sm" id="go-prospek-btn" type="button">Lihat hasil scan di Daftar Prospek →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: DAFTAR PROSPEK -->
+      <div class="tab-panel" id="tab-prospek" role="tabpanel">
+        <!-- Live Scan Results Card (shown after scan) -->
+        <div class="card hidden" id="scan-results">
+          <div class="card-head">
+            <h2>Hasil Scan Terbaru</h2>
+            <button class="btn o sm" id="scan-clear" type="button">Bersihkan</button>
+          </div>
+          <div class="chips" id="scan-summary-chips"></div>
+          <div class="row" style="margin-top:7px">
+            <input id="scan-q" type="text" placeholder="Filter hasil scan (mis. warung, klinik, kafe)">
+          </div>
+          <div class="list scan-list" id="scan-list"></div>
+          <div class="btns" style="margin-top:7px">
+            <button class="btn sm" id="scan-save-all" type="button">+ Simpan Semua ke Prospek</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Filter Prospek</h2>
+          <div class="chips" id="segchips"></div>
+          <div class="row" style="margin-top:8px">
+            <label for="minskor">Skor minimal</label>
+            <input id="minskor" type="range" min="3" max="9" value="3">
+            <b id="ms" style="width:16px;text-align:right">3</b>
+          </div>
+          <div class="row">
+            <label for="kat">Kategori</label>
+            <select id="kat"></select>
+          </div>
+          <div class="row">
+            <label for="stf">Status</label>
+            <select id="stf">
+              <option value="">Semua</option>
+              <option value="_none">Belum dicek</option>
+              <option value="ada_belum">Ada · belum nasabah</option>
+              <option value="ada_nasabah">Ada · sudah nasabah Mandiri</option>
+              <option value="ada_lain">Ada · pakai bank lain</option>
+              <option value="tidak_ada">Tidak ada / tutup</option>
+            </select>
+          </div>
+          <div class="row" style="margin-bottom:0">
+            <label for="q">Cari nama</label>
+            <input id="q" type="text" placeholder="mis. RS, pasar, sekolah">
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Jumlah titik per segmen &amp; radius</h2>
+          <table id="tbl"></table>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 style="margin:0">Daftar prioritas</h2>
+            <div class="info-wrap">
+              <button type="button" class="info-icon" id="score-info-btn" aria-label="Cara membaca skor">i</button>
+              <div class="score-popover hidden" id="score-popover" role="tooltip">
+                <b>Cara membaca skor (3–9)</b><br>
+                <b>Potensi</b> (1–3: kecil → ≥50 karyawan/besar) +
+                <b>Kemudahan</b> (1–3: belum kenal → nasabah Mandiri) +
+                <b>Jarak</b> (1–3: terjauh → terdekat).<br>
+                <span class="pop-pill p-high">7–9 Kunjungi minggu ini</span>
+                <span class="pop-pill p-mid">5–6 Hubungi dulu</span>
+                <span class="pop-pill p-low">≤4 Simpan</span><br>
+                <span style="color:#64748B">⚠ = kemungkinan ganda (nama sama, &lt;150 m).</span>
+              </div>
+            </div>
+          </div>
+          <div class="note" style="margin:2px 0 6px">Urut skor tertinggi, lalu jarak terdekat. Klik untuk menuju titik.</div>
+          <div class="list" id="list"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: DATA & VALIDASI -->
+      <div class="tab-panel" id="tab-validasi" role="tabpanel">
+        <div class="card">
+          <h2>Update Data Mandiri (Excel)</h2>
+          <div class="note">
+            Unduh template Excel, isi daftar titik &amp; kolom <b>status_mandiri</b> (<i>Sudah Mandiri</i> / <i>Belum Nasabah</i> / <i>Pakai Bank Lain</i> / <i>Tutup</i>), lalu upload untuk memperbarui peta.
+          </div>
+          <div class="btns" style="margin-top:8px">
+            <button class="btn" id="xls-tpl-btn" type="button">📥 Download Template Excel</button>
+            <button class="btn o" id="xls-up-btn" type="button">📤 Upload Excel</button>
+            <input id="xls-file" type="file" accept=".xlsx,.xls,.csv" class="hidden">
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Validasi lapangan</h2>
+          <div class="note">
+            Klik titik di peta untuk mengisi status saat branch out. Untuk titik baru di lapangan, tekan <b>+ Tambah titik</b>. Data tersimpan lokal di browser ini.
+          </div>
+          <table id="vtbl" style="margin:8px 0"></table>
+          <div class="btns">
+            <button class="btn o" id="addbtn" type="button">+ Tambah titik</button>
+            <button class="btn" id="csvbtn" type="button">Unduh CSV (Tracker)</button>
+            <button class="btn o" id="resetbtn" type="button">Hapus data lapangan</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Lapis B: nasabah belum maksimal (tidak dipetakan)</h2>
+          <div class="note">
+            24 pebisnis di daftar leads area belum payroll · 158 debitur mikro belum Livin' Merchant · 420 nasabah individu baru (Nov) belum dihitung target. Dikerjakan dari daftar cabang karena berisi data nasabah.
+          </div>
+        </div>
+
+        <div class="note" style="padding:2px 4px 10px">
+          Sumber peta: © OpenStreetMap contributors (data publik). Jangan menulis nama/kontak nasabah perorangan di kolom catatan.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="map"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Map Pick Mode Banner -->
+  <div id="map-banner" class="hidden">
+    <span id="map-banner-text">Klik lokasi di peta…</span>
+    <button class="btn o sm" id="map-banner-cancel" type="button">Batal</button>
+  </div>
+
+  <!-- Onboarding Tutorial Modal -->
+  <div id="onboarding-modal" class="modal-backdrop hidden">
+    <div class="modal modal-onboard">
+      <div class="ob-head">
+        <span class="ob-badge">Panduan Cepat</span>
+        <button class="ob-close" id="ob-close-x" type="button" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="ob-steps-dots" id="ob-dots">
+        <button type="button" class="ob-dot active" data-step="0">1</button>
+        <span class="ob-line"></span>
+        <button type="button" class="ob-dot" data-step="1">2</button>
+        <span class="ob-line"></span>
+        <button type="button" class="ob-dot" data-step="2">3</button>
+      </div>
+      <div class="ob-body">
+        <div class="ob-step" data-ob-step="0">
+          <div class="ob-icon">📍</div>
+          <h3>1. Tentukan Titik Cabang / Pusat Radius</h3>
+          <p>Mulai dengan menambahkan <b>Cabang Manual</b> (input koordinat atau pilih di peta), atau langsung klik <b>Set titik radius di peta</b> untuk meletakkan pusat radius di lokasi mana saja.</p>
+        </div>
+        <div class="ob-step hidden" data-ob-step="1">
+          <div class="ob-icon">🔍</div>
+          <h3>2. Atur Radius &amp; Scan Potensi Cuan</h3>
+          <p>Pilih jarak radius (<code>≤1 km</code>, <code>≤2 km</code>, <code>≤3 km</code>, atau <code>Custom</code>), lalu tekan <b>Scan Potensi Cuan</b> untuk memetakan toko, UMKM, F&amp;B, kantor, sekolah, hingga klinik di sekitar cabang.</p>
+        </div>
+        <div class="ob-step hidden" data-ob-step="2">
+          <div class="ob-icon">🎯</div>
+          <h3>3. Filter, Prioritas &amp; Validasi Lapangan</h3>
+          <p>Gunakan tab <b>Daftar Prospek</b> untuk menyaring titik prioritas (<b>Skor 7–9</b> untuk dikunjungi minggu ini), serta update status nasabah Mandiri di tab <b>Data &amp; Validasi</b> atau via upload Excel.</p>
+        </div>
+      </div>
+      <div class="ob-footer">
+        <label class="ob-chk">
+          <input type="checkbox" id="ob-dont-show">
+          <span>Jangan tampilkan lagi</span>
+        </label>
+        <div class="ob-btns">
+          <button class="btn o sm hidden" id="ob-prev" type="button">Sebelumnya</button>
+          <button class="btn sm" id="ob-next" type="button">Lanjut</button>
+          <button class="btn hidden" id="ob-start" type="button">Mulai Memetakan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tambah / Edit Cabang Manual -->
+  <div id="branch-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3 id="bm-title">Tambah Cabang Manual</h3>
+      <div class="field">
+        <label for="bm-nama">Nama Cabang / Titik Pusat</label>
+        <input id="bm-nama" type="text" placeholder="mis. KCP Cimone / Outlet Pasar Lama">
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label for="bm-kode">Kode Cabang (opsional)</label>
+          <input id="bm-kode" type="text" placeholder="mis. 15510">
+        </div>
+        <div class="field">
+          <label for="bm-tipe">Jenis Titik</label>
+          <select id="bm-tipe">
+            <option value="cabang">Cabang Manual</option>
+            <option value="alternatif">Titik Alternatif / Fokus</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="bm-coords">Tempel Koordinat Cepat (Lat, Lon)</label>
+        <input id="bm-coords" type="text" placeholder="mis. -6.180545, 106.622637">
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label for="bm-lat">Latitude</label>
+          <input id="bm-lat" type="number" step="any" placeholder="-6.180545">
+        </div>
+        <div class="field">
+          <label for="bm-lon">Longitude</label>
+          <input id="bm-lon" type="number" step="any" placeholder="106.622637">
+        </div>
+      </div>
+      <div class="btns" style="margin-bottom:8px">
+        <button class="btn o sm" type="button" id="bm-pick-map">📍 Pilih dari Peta</button>
+        <button class="btn o sm" type="button" id="bm-use-center">Gunakan Tengah Peta</button>
+      </div>
+      <div class="field">
+        <label for="bm-catatan">Catatan (opsional)</label>
+        <input id="bm-catatan" type="text" placeholder="mis. Area target Q1">
+      </div>
+      <div class="actions">
+        <button class="btn o" type="button" id="bm-cancel">Batal</button>
+        <button class="btn" type="button" id="bm-save">Simpan Cabang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tambah Titik Prospek Lapangan -->
+  <div id="point-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Tambah Titik Prospek Lapangan</h3>
+      <div class="field">
+        <label for="pm-nama">Nama Tempat (usaha/kantor, bukan nama perorangan)</label>
+        <input id="pm-nama" type="text" placeholder="mis. Klinik Sehat Sentosa">
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label for="pm-kat">Kategori</label>
+          <select id="pm-kat"></select>
+        </div>
+        <div class="field">
+          <label for="pm-st">Status Mandiri</label>
+          <select id="pm-st"></select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pm-coords">Tempel Koordinat Cepat (Lat, Lon)</label>
+        <input id="pm-coords" type="text" placeholder="mis. -6.180545, 106.622637">
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label for="pm-lat">Latitude</label>
+          <input id="pm-lat" type="number" step="any">
+        </div>
+        <div class="field">
+          <label for="pm-lon">Longitude</label>
+          <input id="pm-lon" type="number" step="any">
+        </div>
+      </div>
+      <div class="btns" style="margin-bottom:8px">
+        <button class="btn o sm" type="button" id="pm-pick-map">📍 Pilih dari Peta</button>
+        <button class="btn o sm" type="button" id="pm-use-center">Gunakan Tengah Peta</button>
+      </div>
+      <div class="field">
+        <label for="pm-cat">Catatan (opsional)</label>
+        <input id="pm-cat" type="text" placeholder="mis. ±30 karyawan, belum pakai Mandiri">
+      </div>
+      <div class="actions">
+        <button class="btn o" type="button" id="pm-cancel">Batal</button>
+        <button class="btn" type="button" id="pm-save">Simpan Titik</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Hasil Upload Excel -->
+  <div id="upload-modal" class="modal-backdrop hidden">
+    <div class="modal modal-wide">
+      <h3>Hasil Upload Excel</h3>
+      <div id="upload-summary"></div>
+      <div class="actions">
+        <button class="btn" type="button" id="um-close">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/vendor/xlsx.full.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/excel.js"></script>
+  <script src="js/scanner.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

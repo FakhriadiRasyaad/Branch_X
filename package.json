@@ -1,0 +1,9 @@
+{
+  "name": "branch-x-mapping-3pi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Peta Prospek 3PI dengan dukungan cabang manual dan pengaturan radius fleksibel",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
