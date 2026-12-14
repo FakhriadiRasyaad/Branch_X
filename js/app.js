@@ -61,13 +61,22 @@
   }
 
   function saveAll() {
-    localStorage.setItem(LS_S, JSON.stringify(ST));
-    localStorage.setItem(LS_A, JSON.stringify(ADD));
-    localStorage.setItem(LS_B, JSON.stringify(MANUAL_BRANCHES));
-    localStorage.setItem(LS_CFG, JSON.stringify({
-      ...CFG,
-      rad: CFG.rad === Infinity ? null : CFG.rad
-    }));
+    // Simpan setiap bagian secara aman. Jika storage penuh/diblokir,
+    // proses render tetap boleh berjalan dan pengguna mendapat peringatan.
+    try {
+      localStorage.setItem(LS_S, JSON.stringify(ST));
+      localStorage.setItem(LS_A, JSON.stringify(ADD));
+      localStorage.setItem(LS_B, JSON.stringify(MANUAL_BRANCHES));
+      localStorage.setItem(LS_CFG, JSON.stringify({
+        ...CFG,
+        rad: CFG.rad === Infinity ? null : CFG.rad
+      }));
+      return true;
+    } catch (err) {
+      console.error('[Peta Prospek] Gagal menyimpan ke localStorage:', err);
+      showToast('Titik tampil, tetapi gagal disimpan permanen di browser. Periksa penyimpanan browser.', 'warn');
+      return false;
+    }
   }
 
   function sanitizeRings(arr, allowEmpty = false) {
@@ -442,8 +451,8 @@
     const listEl = document.getElementById("branch-list");
     listEl.innerHTML = branches.length
       ? branches.map((b) => {
-          const isAct = CFG.centerId === b.id || (CFG.centerId === "_all_branches" && b.tipe === "cabang");
-          return `<div class="br-item ${isAct ? "active" : ""}">
+        const isAct = CFG.centerId === b.id || (CFG.centerId === "_all_branches" && b.tipe === "cabang");
+        return `<div class="br-item ${isAct ? "active" : ""}">
             <div class="br-main" data-focus-branch="${esc(b.id)}">
               <div class="br-name">${esc(b.nama)}${b.bawaan ? "" : '<span class="br-tag">Manual</span>'}</div>
               <div class="br-meta">${b.tipe === "cabang" ? "Cabang" : "Alternatif"} · ${b.lat.toFixed(5)}, ${b.lon.toFixed(5)}</div>
@@ -453,7 +462,7 @@
               ${!b.bawaan ? `<button class="btn danger sm" data-del-branch="${esc(b.id)}" title="Hapus cabang">×</button>` : ""}
             </div>
           </div>`;
-        }).join("")
+      }).join("")
       : '<div class="note" style="padding:7px">Belum ada cabang. Klik <b>+ Tambah cabang manual</b> atau <b>Set titik radius di peta</b>.</div>';
   }
 
@@ -573,11 +582,10 @@
 
   function initStaticFilters() {
     document.getElementById("segchips").innerHTML = Object.keys(SEG)
-      .map((s) => `<span class="chip" data-s="${s}">${
-        s === "Bank"
-          ? `<span class="sq" style="background:${SEG[s].c}"></span>`
-          : `<span class="dot" style="background:${SEG[s].c}"></span>`
-      }${s === "Prioritas/Individu" ? "Perumahan" : s}</span>`)
+      .map((s) => `<span class="chip" data-s="${s}">${s === "Bank"
+        ? `<span class="sq" style="background:${SEG[s].c}"></span>`
+        : `<span class="dot" style="background:${SEG[s].c}"></span>`
+        }${s === "Prioritas/Individu" ? "Perumahan" : s}</span>`)
       .join("");
 
     document.getElementById("kat").innerHTML =
@@ -594,8 +602,11 @@
 
   // --- Filtering & Rendering Points ---
   function pass(p, e) {
+    // Titik tambahan manual selalu diprioritaskan agar langsung terlihat.
+    // Filter lain tetap berlaku untuk titik bawaan/hasil impor.
+    if (p.tambahan) return true;
     if (e.dist !== null && isFinite(CFG.rad) && e.dist > CFG.rad) return false;
-    if (!F.seg[p.seg]) return false;
+    if (F.seg[p.seg] === false) return false;
     const ms = +document.getElementById("minskor").value;
     if (p.seg !== "Bank" && (e.dist !== null || ms > 3) && e.tot < ms) return false;
     const k = document.getElementById("kat").value;
@@ -644,6 +655,8 @@
 
   function renderPoints() {
     layer.clearLayers();
+    // Hapus referensi marker lama agar klik dari daftar tidak mengarah ke layer usang.
+    Object.keys(markers).forEach((id) => delete markers[id]);
     const pts = allPts();
     const shown = [];
 
@@ -666,12 +679,13 @@
         const chk = !!e.st;
         const gone = e.st === "tidak_ada";
         m = L.circleMarker([p.lat, p.lon], {
-          radius: 3 + e.tot * 0.9,
-          color: chk ? "#111" : "#ffffff",
-          weight: chk ? 2.6 : 1.2,
-          fillColor: SEG[p.seg].c,
-          fillOpacity: gone ? 0.2 : 0.88,
-          dashArray: p.tambahan ? "3 2" : null
+          radius: p.tambahan ? 10 : 3 + e.tot * 0.9,
+          color: p.tambahan ? "#111827" : (chk ? "#111" : "#ffffff"),
+          weight: p.tambahan ? 3 : (chk ? 2.6 : 1.2),
+          fillColor: (SEG[p.seg] || SEG.Pebisnis).c,
+          fillOpacity: gone && !p.tambahan ? 0.2 : 0.98,
+          opacity: 1,
+          dashArray: p.tambahan ? null : undefined
         });
       }
       m.bindPopup(() => popupHtml(p), { minWidth: 270 });
@@ -710,10 +724,9 @@
       const counts = cols.map((r) => shown.filter(([p, e]) => p.seg === s && ring(e.dist) === r).length);
       if (s !== "Bank") counts.forEach((v, i) => (colTot[i] += v));
       h +=
-        `<tr><td>${
-          s === "Bank"
-            ? `<span class="sq" style="background:${SEG[s].c}"></span>`
-            : `<span class="dot" style="background:${SEG[s].c}"></span>`
+        `<tr><td>${s === "Bank"
+          ? `<span class="sq" style="background:${SEG[s].c}"></span>`
+          : `<span class="dot" style="background:${SEG[s].c}"></span>`
         } ${s === "Prioritas/Individu" ? "Perumahan" : s}</td>` +
         counts.map((v) => `<td>${v}</td>`).join("") +
         `<td><b>${counts.reduce((a, b) => a + b, 0)}</b></td></tr>`;
@@ -884,22 +897,21 @@
     const listEl = document.getElementById("scan-list");
     listEl.innerHTML = items.length
       ? items.map((item) => {
-          const saved = isScanItemSaved(item);
-          const color = (SEG[item.seg] && SEG[item.seg].c) || "#2F6FED";
-          return `<div class="scan-item">
+        const saved = isScanItemSaved(item);
+        const color = (SEG[item.seg] && SEG[item.seg].c) || "#2F6FED";
+        return `<div class="scan-item">
             <span class="dot" style="background:${color};margin-top:4px"></span>
             <div class="scan-main" data-scan-pan="${esc(item.osmId)}">
               <div class="scan-title">${esc(item.nama)}</div>
               <div class="scan-sub">${esc(item.jenis)} · ${fmtDist(item.dist)}</div>
               <div class="scan-cuan">${esc(item.cuan)}</div>
             </div>
-            ${
-              saved
-                ? '<span class="scan-saved">✔ Tersimpan</span>'
-                : `<button class="btn o sm" data-save-scan="${esc(item.osmId)}">+ Simpan</button>`
-            }
+            ${saved
+            ? '<span class="scan-saved">✔ Tersimpan</span>'
+            : `<button class="btn o sm" data-save-scan="${esc(item.osmId)}">+ Simpan</button>`
+          }
           </div>`;
-        }).join("")
+      }).join("")
       : '<div class="note" style="padding:8px">Tidak ada hasil scan yang sesuai filter.</div>';
 
     // Render unsaved scan markers on map
@@ -925,11 +937,10 @@
           <div class="meta">${esc(item.jenis)} · ${esc(item.kat)}<br>${fmtDist(item.dist)} dari pusat scan${item.alamat ? "<br>" + esc(item.alamat) : ""}</div>
           <div class="pb">Cuan Mandiri: ${esc(item.cuan)}</div>
           <div class="btns" style="margin:6px 0">
-            ${
-              already
-                ? '<span class="scan-saved">✔ Sudah tersimpan di Prospek</span>'
-                : `<button class="btn sm" data-save-scan="${esc(item.osmId)}">+ Simpan ke Peta Prospek</button>`
-            }
+            ${already
+            ? '<span class="scan-saved">✔ Sudah tersimpan di Prospek</span>'
+            : `<button class="btn sm" data-save-scan="${esc(item.osmId)}">+ Simpan ke Peta Prospek</button>`
+          }
           </div>
           <a href="https://www.google.com/maps/search/?api=1&query=${item.lat},${item.lon}" target="_blank">Google Maps</a> · <a href="${item.osmUrl}" target="_blank">OSM</a>
         </div>`;
@@ -962,8 +973,8 @@
         mode === "add-point"
           ? "Klik lokasi titik prospek di peta…"
           : mode === "pick-branch"
-          ? "Klik lokasi cabang baru di peta…"
-          : "Klik lokasi titik pusat radius di peta…";
+            ? "Klik lokasi cabang baru di peta…"
+            : "Klik lokasi titik pusat radius di peta…";
     } else {
       banner.classList.add("hidden");
     }
@@ -1374,10 +1385,19 @@
     }
 
     closePointModal();
-    saveAll();
+    // Render dahulu supaya titik langsung muncul walaupun localStorage bermasalah.
     refreshAll();
-    map.panTo([p.lat, p.lon]);
-    if (markers[p.id]) markers[p.id].openPopup();
+    map.setView([p.lat, p.lon], Math.max(map.getZoom(), 16), { animate: true });
+    const saved = saveAll();
+    const marker = markers[p.id];
+    if (marker) {
+      marker.openPopup();
+      if (typeof marker.bringToFront === "function") marker.bringToFront();
+    } else {
+      console.error('[Peta Prospek] Titik tersimpan di ADD tetapi marker tidak terbentuk:', p, { SEG, F });
+      showToast('Data masuk, tetapi marker gagal digambar. Buka Console untuk detail.', 'warn');
+    }
+    if (saved) showToast('Titik prospek berhasil ditambahkan ke peta.', 'ok');
   };
 
   // Radius controls (Segmented Control + Custom Panel)
@@ -1673,10 +1693,9 @@
           <tr><td>Tidak ada / tutup</td><td>${summary.byStatus.tidak_ada || 0}</td></tr>
           <tr><td>Belum dicek</td><td>${summary.byStatus[""] || 0}</td></tr>
         </table>
-        ${
-          summary.warnings.length
-            ? `<div class="up-warn-list"><b>Catatan / baris perlu perhatian (${summary.warnings.length}):</b><br>${summary.warnings.map(esc).join("<br>")}</div>`
-            : `<div class="note" style="margin-top:8px;color:#2E9E5B"><b>Semua baris terbaca sempurna tanpa ada yang terlewat.</b></div>`
+        ${summary.warnings.length
+          ? `<div class="up-warn-list"><b>Catatan / baris perlu perhatian (${summary.warnings.length}):</b><br>${summary.warnings.map(esc).join("<br>")}</div>`
+          : `<div class="note" style="margin-top:8px;color:#2E9E5B"><b>Semua baris terbaca sempurna tanpa ada yang terlewat.</b></div>`
         }
       `;
       document.getElementById("upload-modal").classList.remove("hidden");
@@ -1791,7 +1810,7 @@
     document.getElementById("scan-status").textContent = `${count} lokasi ditambahkan ke Prospek.`;
     showToast(`${count} lokasi ditambahkan ke Daftar Prospek!`, "ok");
   };
-
+  // make it clear
   document.getElementById("scan-clear").onclick = () => {
     scanResults = [];
     document.getElementById("scan-status").textContent = "";
