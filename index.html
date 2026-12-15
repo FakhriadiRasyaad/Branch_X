@@ -1,12 +1,14 @@
 <!doctype html>
 <html lang="id">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Peta Prospek 3PI · Mapping Cabang &amp; Radius</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="/css/style.css">
 </head>
+
 <body>
   <div id="side">
     <div class="hd">
@@ -33,9 +35,11 @@
 
     <!-- 3 Main Navigation Tabs -->
     <div class="tabs-nav" role="tablist">
-      <button class="tab-btn active" type="button" data-tab="setup" role="tab" aria-selected="true">Setup &amp; Scan</button>
+      <button class="tab-btn active" type="button" data-tab="setup" role="tab" aria-selected="true">Setup &amp;
+        Scan</button>
       <button class="tab-btn" type="button" data-tab="prospek" role="tab" aria-selected="false">Daftar Prospek</button>
-      <button class="tab-btn" type="button" data-tab="validasi" role="tab" aria-selected="false">Data &amp; Validasi</button>
+      <button class="tab-btn" type="button" data-tab="validasi" role="tab" aria-selected="false">Data &amp;
+        Validasi</button>
     </div>
 
     <div class="tab-panels">
@@ -90,14 +94,16 @@
                     <option value="m">m</option>
                   </select>
                   <button class="btn sm" id="apply-rings-btn" type="button">Atur</button>
-                  <button class="btn o sm" id="auto-rings-btn" type="button" title="Bagi 3 zona otomatis dari radius aktif">÷3</button>
+                  <button class="btn o sm" id="auto-rings-btn" type="button"
+                    title="Bagi 3 zona otomatis dari radius aktif">÷3</button>
                 </div>
                 <div class="chk-between">
                   <label class="chk-row" style="margin-top:0">
                     <input type="checkbox" id="show-rings" checked>
                     <span>Tampilkan lingkaran radius</span>
                   </label>
-                  <button class="btn o sm" id="fit-radius-btn" type="button" title="Sesuaikan zoom peta ke radius aktif">🔍 Zoom ke radius</button>
+                  <button class="btn o sm" id="fit-radius-btn" type="button"
+                    title="Sesuaikan zoom peta ke radius aktif">🔍 Zoom ke radius</button>
                 </div>
               </div>
             </details>
@@ -196,7 +202,8 @@
               </div>
             </div>
           </div>
-          <div class="note" style="margin:2px 0 6px">Urut skor tertinggi, lalu jarak terdekat. Klik untuk menuju titik.</div>
+          <div class="note" style="margin:2px 0 6px">Urut skor tertinggi, lalu jarak terdekat. Klik untuk menuju titik.
+          </div>
           <div class="list" id="list"></div>
         </div>
       </div>
@@ -206,7 +213,8 @@
         <div class="card">
           <h2>Update Data Mandiri (Excel)</h2>
           <div class="note">
-            Unduh template Excel, isi daftar titik &amp; kolom <b>status_mandiri</b> (<i>Sudah Mandiri</i> / <i>Belum Nasabah</i> / <i>Pakai Bank Lain</i> / <i>Tutup</i>), lalu upload untuk memperbarui peta.
+            Unduh template Excel, isi daftar titik &amp; kolom <b>status_mandiri</b> (<i>Sudah Mandiri</i> / <i>Belum
+              Nasabah</i> / <i>Pakai Bank Lain</i> / <i>Tutup</i>), lalu upload untuk memperbarui peta.
           </div>
           <div class="btns" style="margin-top:8px">
             <button class="btn" id="xls-tpl-btn" type="button">📥 Download Template Excel</button>
@@ -218,7 +226,8 @@
         <div class="card">
           <h2>Validasi lapangan</h2>
           <div class="note">
-            Klik titik di peta untuk mengisi status saat branch out. Untuk titik baru di lapangan, tekan <b>+ Tambah titik</b>. Data tersimpan lokal di browser ini.
+            Klik titik di peta untuk mengisi status saat branch out. Untuk titik baru di lapangan, tekan <b>+ Tambah
+              titik</b>. Data tersimpan lokal di browser ini.
           </div>
           <table id="vtbl" style="margin:8px 0"></table>
           <div class="btns">
@@ -231,12 +240,14 @@
         <div class="card">
           <h2>Lapis B: nasabah belum maksimal (tidak dipetakan)</h2>
           <div class="note">
-            24 pebisnis di daftar leads area belum payroll · 158 debitur mikro belum Livin' Merchant · 420 nasabah individu baru (Nov) belum dihitung target. Dikerjakan dari daftar cabang karena berisi data nasabah.
+            24 pebisnis di daftar leads area belum payroll · 158 debitur mikro belum Livin' Merchant · 420 nasabah
+            individu baru (Nov) belum dihitung target. Dikerjakan dari daftar cabang karena berisi data nasabah.
           </div>
         </div>
 
         <div class="note" style="padding:2px 4px 10px">
-          Sumber peta: © OpenStreetMap contributors (data publik). Jangan menulis nama/kontak nasabah perorangan di kolom catatan.
+          Sumber peta: © OpenStreetMap contributors (data publik). Jangan menulis nama/kontak nasabah perorangan di
+          kolom catatan.
         </div>
       </div>
     </div>
@@ -271,17 +282,21 @@
         <div class="ob-step" data-ob-step="0">
           <div class="ob-icon">📍</div>
           <h3>1. Tentukan Titik Cabang / Pusat Radius</h3>
-          <p>Mulai dengan menambahkan <b>Cabang Manual</b> (input koordinat atau pilih di peta), atau langsung klik <b>Set titik radius di peta</b> untuk meletakkan pusat radius di lokasi mana saja.</p>
+          <p>Mulai dengan menambahkan <b>Cabang Manual</b> (input koordinat atau pilih di peta), atau langsung klik
+            <b>Set titik radius di peta</b> untuk meletakkan pusat radius di lokasi mana saja.</p>
         </div>
         <div class="ob-step hidden" data-ob-step="1">
           <div class="ob-icon">🔍</div>
           <h3>2. Atur Radius &amp; Scan Potensi Cuan</h3>
-          <p>Pilih jarak radius (<code>≤1 km</code>, <code>≤2 km</code>, <code>≤3 km</code>, atau <code>Custom</code>), lalu tekan <b>Scan Potensi Cuan</b> untuk memetakan toko, UMKM, F&amp;B, kantor, sekolah, hingga klinik di sekitar cabang.</p>
+          <p>Pilih jarak radius (<code>≤1 km</code>, <code>≤2 km</code>, <code>≤3 km</code>, atau <code>Custom</code>),
+            lalu tekan <b>Scan Potensi Cuan</b> untuk memetakan toko, UMKM, F&amp;B, kantor, sekolah, hingga klinik di
+            sekitar cabang.</p>
         </div>
         <div class="ob-step hidden" data-ob-step="2">
           <div class="ob-icon">🎯</div>
           <h3>3. Filter, Prioritas &amp; Validasi Lapangan</h3>
-          <p>Gunakan tab <b>Daftar Prospek</b> untuk menyaring titik prioritas (<b>Skor 7–9</b> untuk dikunjungi minggu ini), serta update status nasabah Mandiri di tab <b>Data &amp; Validasi</b> atau via upload Excel.</p>
+          <p>Gunakan tab <b>Daftar Prospek</b> untuk menyaring titik prioritas (<b>Skor 7–9</b> untuk dikunjungi minggu
+            ini), serta update status nasabah Mandiri di tab <b>Data &amp; Validasi</b> atau via upload Excel.</p>
         </div>
       </div>
       <div class="ob-footer">
@@ -413,4 +428,5 @@
   <script src="js/scanner.js"></script>
   <script src="js/app.js"></script>
 </body>
+
 </html>
